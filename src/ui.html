@@ -1,0 +1,119 @@
+<!doctype html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SKYDROP • Лазурная бухта</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--green:#c2ff38;--ink:#101b26;--u:min(1vw,1.77vh)}
+body{margin:0;overflow:hidden;background:#162937;color:#fff;font:600 calc(var(--u)*1.04) "Segoe UI",Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%;position:fixed;inset:0}
+#hud,.veil,#flash,#loading{position:fixed;inset:0;pointer-events:none;z-index:1}
+#hud{transition:opacity .22s;background:linear-gradient(180deg,#0e193052,transparent 22%,transparent 67%,#05112578)}
+h1,h2,p{margin:0}
+.flex,.row,button,.key,.mark{display:flex;align-items:center}
+.flex{justify-content:space-between}
+.top{margin:calc(2.15 * var(--u)) 3.1vw 0}
+.brand{font:italic 1000 calc(var(--u)*2.39)/1 Arial Black,Arial,sans-serif;letter-spacing:-.075em;filter:drop-shadow(0 2px 7px #03213a38)}
+.brand span,.green{color:var(--green)}
+.mark{width:1.22em;height:1.05em;transform:skew(-13deg);margin-right:.21em;background:var(--green);clip-path:polygon(0 0,100% 0,100% 29%,50% 58%,0 29%,0 0,0 42%,50% 71%,100% 42%,100% 70%,50% 100%,0 70%)}
+.track{position:absolute;top:calc(var(--u)*2.32);left:35%;width:30%;text-shadow:0 1px 5px #13273284}
+.small{font-weight:800;font-size:calc(var(--u)*.86);letter-spacing:.13em;text-transform:uppercase}
+.bar{height:calc(var(--u)*.36);margin-top:.65em;position:relative;background:#111f3280;border-radius:3px}
+#progress,#health{display:block;width:0;height:100%;background:var(--green);border-radius:3px}
+#progress:after{content:"";position:absolute;left:var(--p,0%);top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#fff;width:.72em;height:.72em;box-shadow:0 0 8px #101c254a}
+.bar b{position:absolute;top:0;height:100%;width:2px;background:#fff9}
+.tools{gap:.65em}
+#clock{font:italic 900 1.48em Arial;letter-spacing:.02em;margin-right:.45em;min-width:5em;text-align:right;text-shadow:0 1px 7px #13273273}
+button{cursor:pointer;border:0;color:white;justify-content:center;background:#101d2bdd;font:inherit;pointer-events:auto;border-radius:.47em;padding:.68em 1.02em}
+button:hover{background:white;color:#172236}
+button svg{width:1.38em;height:1.38em;fill:currentColor}
+.icon{width:2.77em;height:2.77em;padding:0}
+.bottom{position:absolute;bottom:calc(var(--u)*3);left:3.1vw;right:3.1vw;align-items:flex-end}
+.name{font:italic 1000 2.55em Arial Black,Arial;line-height:1.03;letter-spacing:-.059em;text-transform:uppercase;margin:.21em 0 .39em;text-shadow:0 2px 10px #14203055}
+.tag{color:var(--ink);background:var(--green);font:italic 900 .95em Arial;padding:.28em .64em;transform:skew(-7deg);border-radius:.21em;margin-right:.79em}
+#segments{display:flex;gap:.28em;transform:skew(-17deg)}
+#segments i{width:1.16em;height:.52em;background:#fff6}
+#segments .on{background:var(--green)}
+.state{gap:.61em;font-size:.83em;text-shadow:0 1px 6px #0005}
+.state .bar{margin:0;background:#15223593;width:9.3em;height:.47em}
+#health{width:100%}
+.speed{position:relative;text-align:right;line-height:1;min-width:14em;filter:drop-shadow(0 2px 6px #081b2a40)}
+#speed{font:italic 1000 5.71em/.91 Arial Black,Arial;letter-spacing:-.071em;margin-right:.083em}
+#gear{font:italic 900 1.14em Arial;display:inline-block;border:2px solid #fff9;border-radius:.35em;padding:.18em .54em;margin-right:.55em;transform:translateY(-.37em)}
+#rpm{transform:skew(-19deg);justify-content:flex-end;gap:.29em;margin-top:.7em}
+#rpm i{height:.71em;width:.83em;background:#ffffff54}#rpm i.on{background:var(--green)}#rpm i.hot{background:#ff6545}
+#keys,#tip,#banner,#transition{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#keys{bottom:calc(2.7 * var(--u));gap:1.32em;opacity:.98;font-size:.94em;text-shadow:0 1px 5px #0008}
+.key{gap:.36em}
+kbd{border:1px solid #fff9;background:#142536a8;display:inline-block;padding:.36em .56em;border-radius:.32em;color:white;font:800 1em/1 Arial;min-width:2em;text-align:center}
+#tip{bottom:13%;font-size:1.1em;padding:.65em 1.14em;background:#101d2be8;border-radius:.58em;box-shadow:0 4px 20px #09142626}
+#tip kbd{background:var(--green);color:#15222d;border:none;margin-right:.45em}
+#banner{top:17%;font:italic 900 1.55em Arial;letter-spacing:.01em;text-shadow:0 2px 12px #041222b3;transition:opacity .18s}
+#flash{z-index:4;background:white;opacity:0}
+#transition{top:11%;z-index:3;opacity:0;pointer-events:none;text-shadow:0 2px 14px #0412226b}
+#transition h1{font:italic 1000 4.65em/1.1 Arial Black,Arial;letter-spacing:-.07em;text-transform:uppercase}
+#transition p{margin:.56em 0;font-size:1.16em;letter-spacing:.07em}
+.veil,#loading{background:#0712219e;backdrop-filter:blur(10px);display:grid;place-items:center;pointer-events:auto;z-index:5}
+#loading{background:#152638}
+.panel{background:#101c29f5;border:1px solid #fff2;border-radius:1.32em;padding:2.35em;width:38em;box-shadow:0 2em 5em #0003}
+.panel h2{font:italic 1000 2.6em Arial Black,Arial;letter-spacing:-.04em}
+.panel p{color:#c0ceda;line-height:1.8;margin:.48em 0 1.4em}
+.panel .flex{gap:.52em}
+.panel .options{padding:1em 0;border-top:1px solid #fff2}
+.panel button{background:#243648}
+.panel button:hover{background:#46607a}
+.panel .primary{background:var(--green);color:#121e2a;flex:1;font-weight:800}
+.panel .primary:hover{background:white}
+[hidden]{display:none!important}
+#garage{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;margin:1.36em 0}
+#garage button{font-style:italic}#garage button.sel{outline:2px solid var(--green);color:var(--green)}
+button:disabled{opacity:.42;cursor:default}
+#touch{display:none;position:absolute;bottom:24%;width:100%;padding:0 2em;pointer-events:none}
+#touch button{font-size:1.42em;width:3.36em;height:3.36em;margin:.25em;border:1px solid #fff5}
+@media(pointer:coarse){#touch{display:flex}#keys{display:none}#tip{font-size:1.55em}}
+#weapon{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);display:flex;gap:1.13em;align-items:center;background:#0d1826bb;border-radius:.58em;padding:.62em .99em;white-space:nowrap;font-size:.92em}
+#weapon .key{gap:.48em}#ammo{font:italic 900 1.26em Arial;color:var(--green)}
+#reticle{position:absolute;transform:translate(-50%,-50%);width:3.6em;height:3.6em;border:2px solid #fff;border-radius:50%;filter:drop-shadow(0 1px 2px #071825af)}
+#reticle:before{content:"";display:block;position:absolute;inset:45%;background:#fff;border-radius:50%}
+#reticle.hit{border-color:#ff6548;box-shadow:0 0 6px #f62513}
+#reticle.wheel{border-color:#ffc44e}
+#targetText{position:absolute;bottom:124%;width:9em;left:50%;transform:translateX(-50%);text-align:center;font-weight:900;font-size:.85em}
+#reticle .bar{position:absolute;width:112%;left:-6%;top:-32%;background:#152235aa}
+#targetBar{display:block;height:100%;background:#ff694e}
+</style></head>
+<body>
+<div id="loading"><div class="brand row"><i class="mark"></i>SKY<span>DROP</span></div></div>
+<div id="hud">
+ <div class="flex top"><div class="brand row"><i class="mark"></i>SKY<span>DROP</span></div>
+ <div class="track"><div class="flex small"><span id="goal">До портала</span><span id="left">1 330 м</span></div><div class="bar"><b style="left:26.9%"></b><b style="left:49.1%"></b><b style="left:76.8%"></b><b style="left:86.84%"></b><i id="progress"></i></div></div>
+ <div class="row tools"><button id="duo">Вдвоём</button><span id="clock">00:00.00</span><button id="sound" class="icon" title="Звук (M)"><svg viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z"/><path id="wave" d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id="pause" class="icon" title="Пауза (Esc)"><svg viewBox="0 0 24 24"><path d="M5 4H10V20H5ZM14 4H19V20H14Z"/></svg></button></div></div>
+ <div class="flex bottom">
+ <div><div class="row"><span class="tag" id="stage">01 / 09</span><div id="segments"></div></div><h2 class="name" id="model">RIVA 82</h2><div class="row state"><span class="small">Вмятины</span><div class="bar"><i id="health"></i></div><span id="hp">0%</span></div></div>
+ <div class="speed"><div><span id="gear">N</span><span id="speed">0</span></div><span class="small">км/ч</span><div class="row" id="rpm"></div></div></div>
+ <div id="livenet" hidden></div>
+ <div id="flight" hidden><div id="bearing"></div><div id="pilot"><kbd>W</kbd> Газ　<kbd>A</kbd> <kbd>D</kbd> Крен　<kbd>↑</kbd> <kbd>↓</kbd> Высота　<kbd>Пробел</kbd> Форсаж</div></div>
+ <div id="tip"><kbd>W</kbd> Нажми, чтобы начать спуск</div>
+ <div id="keys" class="row"><span class="key"><kbd>A</kbd><kbd>D</kbd> Руль</span><span class="key"><kbd>S</kbd> Тормоз</span><span class="key"><kbd>R</kbd> Возврат</span><span class="key"><kbd>C</kbd> Камера</span></div>
+ <div id="weapon" hidden><svg width="2.35em" height="1.44em" viewBox="0 0 52 32" fill="white"><path d="M1 4h6V2h4v2h32V2h4v2h4v10H30l-4 7H14l-3 9H1l6-16H1Zm15 10-1 5h10l2-5h-6v3h-2v-3Z"/></svg><span id="ammo">12 / 12</span><span class="key"><kbd>ЛКМ</kbd> Пистолет</span><span id="shots"></span></div>
+ <div id="reticle" hidden></div>
+ <div id="banner"></div>
+ <div id="touch" class="flex"><div class="row"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="row"><button data-key="fire">F</button><button data-key="back">S</button><button data-key="gas">W</button></div></div>
+</div>
+<div id="transition"><div class="small green" id="result"></div><h1 id="newName"></h1><p id="stats"></p></div><div id="flash"></div>
+<div class="veil" id="menu" hidden><div class="panel">
+<div class="flex"><h2>ПАУЗА</h2><span class="small green">Лазурная бухта</span></div>
+<div id="garage"></div><div class="small" id="record"></div>
+<p>Внизу въезжай в голубое кольцо и возвращайся на истребителе к золотому кольцу над стартом. За каждый такой круг получаешь новую машину. Вмятины не выводят из гонки.</p>
+<div class="flex options"><span>Камера · C</span><button id="cam"></button></div>
+<div class="flex options"><span>Графика</span><button id="quality"></button></div>
+<div class="flex options"><span>Звук · M</span><button id="audio"></button><button id="full">На весь экран</button></div>
+<p>WASD / стрелки — управление &nbsp; · &nbsp; Пробел — ручник<br>R — возврат &nbsp; · &nbsp; Esc — пауза &nbsp; · &nbsp; ПКМ — обзор<br>Наводи мышью, ЛКМ или F — один выстрел. Целься в колесо, чтобы пробить шину на 8 секунд.<br>Полёт · A/D — крен, ↑/↓ — высота, W/S — скорость, пробел — форсаж.</p>
+<div class="flex"><button id="restart">Начать спуск заново</button><button id="resume" class="primary">Продолжить</button></div>
+</div></div>
+<div class="veil" id="lobby" hidden><div class="panel">
+<div class="flex"><h2>ЗАЕЗД 1×1</h2><button id="hideRoom">✕</button></div>
+<p id="netstatus">Создай комнату и отправь другу ссылку. Выбери стартовую машину для обоих.</p>
+<label id="truckChoice"><input type="checkbox" id="trucks"> Начать вдвоём на КАМАЗах</label>
+<div id="share" hidden><div class="flex"><input readonly id="invite" aria-label="Ссылка на комнату" onclick="this.select()"><button class="primary" id="copyLink">Скопировать</button></div></div>
+<p class="fine">Приглашай только знакомых. При прямом соединении браузеры обмениваются сетевыми адресами. Для связи используется публичный сервер с шифрованием данных комнаты.</p>
+<div class="flex"><button id="cancelRoom">Закрыть</button><button id="makeRoom" class="primary">Создать комнату</button><button id="joinRoom" class="primary" hidden>Присоединиться</button></div>
+</div></div>
+<script>/*APP*/</script></body></html>

@@ -1,0 +1,64 @@
+/* Sunset telemetry */
+:root{--green:#ffaf4b;--ink:#15141a}
+#hud{background:radial-gradient(ellipse at 50% 47%,#12091100 54%,#100a1b30 100%),linear-gradient(#120f284d,transparent 19%,transparent 71%,#0b0a1e80)}
+.brand{font-size:2.01em;letter-spacing:-.06em}
+.mark{clip-path:polygon(0 0,100% 0,72% 29%,30% 29%,39% 39%,65% 39%,50% 54%,78% 54%,49% 94%,0 34%)}
+.icon{border:1px solid #ffffff38;background:#0d0e1d91;border-radius:50%}
+.top{margin:calc(2.32 * var(--u)) 3.45vw 0}
+.track{width:28%;left:36%;top:calc(2.32 * var(--u))}
+.track .bar{height:.28em;background:#160d23aa}
+#progress{background:linear-gradient(90deg,#ff5a25,#ffc673)}
+#progress:after{background:#ffc673}
+#clock{font-family:'Segoe UI',Arial,sans-serif;font-style:normal;font-variant-numeric:tabular-nums;font-weight:700;font-size:1.22em}
+#stage{color:#ffbe76;background:transparent;font:italic 800 1.22em Arial;padding:0;margin-right:.82em}
+#segments{gap:.28em}
+#segments i{height:.4em;width:1.5em}
+.name{font-size:2.44em;letter-spacing:-.035em}
+.state .bar{width:10.3em;height:.41em}
+#speed{font-size:5.48em;letter-spacing:-.074em}
+#gear{background:#10131f7d;border:1px solid var(--green);color:var(--green);border-radius:.22em}
+#rpm i{width:.7em;height:.45em}
+#rpm i.on{background:#ffba62}
+#rpm{gap:.25em}
+#tip{bottom:10.1%;padding:.69em 1.08em;background:linear-gradient(115deg,#17151ee8,#141221b3);border:1px solid #ffffff3d;border-radius:.35em;font-size:1.02em;box-shadow:0 3px 13px #0f061933}
+#tip kbd{border-radius:.18em;background:#ffb85c;margin-right:.65em}
+#keys{font-size:.88em;bottom:4%}
+#weapon{background:#11121fbd;border:1px solid #ffffff28;border-radius:.32em}
+#weapon .key{opacity:.87}
+#banner{letter-spacing:.05em;top:15%;font-size:1.34em;text-shadow:0 .09em .62em #180808d0}
+#banner:not(:empty){background:linear-gradient(90deg,transparent,#140d23a6,transparent);padding:.25em 2em}
+#loading{background:radial-gradient(ellipse at bottom,#522b37,#151622 75%);font-size:1.56em}
+#loading .brand::after{content:"";position:absolute;left:0;bottom:-.42em;height:.055em;width:100%;background:linear-gradient(90deg,#ff7731,#fff6bd);animation:loading 1.4s ease-in-out infinite;transform-origin:left}
+@keyframes loading{from{transform:scaleX(.07)}to{transform:scaleX(1)}}
+.panel{background:#181721f7}.panel button{background:#302d3b}.panel button:hover{background:#585466}
+.panel button.primary{background:#ffb862}
+#weapon[hidden]{display:none}
+#garage{grid-template-columns:repeat(4,1fr)}#garage button{padding:.68em .2em}
+.panel{max-height:94vh;overflow-y:auto;width:42em}
+#lobby{z-index:8}
+#duo{border:1px solid #ffbe7659;color:#ffc47c;border-radius:1.5em;font-weight:800;padding:.63em 1em}
+#duo:hover{color:#251923}
+#invite{min-width:0;flex:3;user-select:all;padding:.75em;font:inherit;border:1px solid #ffffff45;background:#0d101c;color:white;border-radius:.4em}
+.fine{font-size:.87em}
+#reticle{width:17px;height:17px;border:1.5px solid #fff;filter:drop-shadow(0 1px 2px #000)}
+#reticle:before{inset:39%}
+#reticle.hit{width:23px;height:23px;background:#ff6a243d}
+#livenet,#bearing,#pilot{position:absolute;left:50%;transform:translateX(-50%);font-variant-numeric:tabular-nums;padding:.58em 1.04em;white-space:nowrap;background:#0d101acc;border-radius:.42em}
+#livenet{top:8%;font-size:.9em}#bearing{bottom:13%;font:italic 900 1.22em Arial;color:#ffd39e}#pilot{bottom:4%;font-size:.94em}
+#hud.air .state,#hud.air #rpm,#hud.air .track b{display:none}
+#hud.air #gear{font-size:1.04em}
+#hud.air #weapon,#hud.air #reticle{display:none}
+#shots:empty{display:none}
+#shots{color:#fbb962}
+body.aiming canvas{cursor:none}
+#hud.faded button{pointer-events:none}
+#lobby .primary{white-space:nowrap}
+#joinRoom:not([hidden])~button{display:none}
+@media(pointer:coarse){#pilot{font-size:1.26em}}
+#garage{grid-template-columns:repeat(3,1fr);margin:.92em 0}#garage button{padding:.54em .2em}
+#garage button:nth-child(5):not(.sel){color:#cbb5ff;border:1px solid #8d60d8}
+#truckChoice{color:#d5c2ff;display:flex;align-items:center;gap:.6em;margin:1em 0}
+#trucks{accent-color:#a673ff;width:1.3em;height:1.3em}
+.panel .options{padding:.74em 0}
+.panel p{line-height:1.52;margin:.61em 0 1em}
+#segments i{width:1.24em}
