@@ -77,13 +77,13 @@ function event(evt,a,b){
    traffic.hide();sh.visible=sh2.visible=false
    for(let p of pieces)p.visible=false
    document.body.classList.remove('aiming')
-   transition=.0001;phase=0;dragging=false;viewAngle=0
+   transition=.0001;phase=0;dragging=false;viewAngle=orbitPitch=0
    $('hud').style.opacity=0;motor.fx(85,3200,.81,1.35,true);motor.fx(42,349,.26,1.68)
  }
 }
 let streaks=traces(scene),wind=airflow(scene)
 let traffic=rivals(scene,camera,motor,scatter,message)
-let flight=aircraft(scene,camera,message,motor,land),returning=false,opponent='на старте',round=0
+let flight=aircraft(scene,camera,message,motor,land,orbitView),returning=false,opponent='на старте',round=0
 function snapshot(){
  let g=flight.active?flight:game
  let mode=transition&&phase<3?2:flight.active?1:0
@@ -136,7 +136,7 @@ function land(){
  $('result').textContent=(next?'Новая машина':'Новый круг')+'   /   0'+(next+1)+'  из  09'
  $('newName').textContent=cars[next][0]
  $('stats').textContent=fmt(game.time)+'   ·   '+Math.round(game.best*3.6)+' км/ч   ·   Кольца  '+flight.score+'/3'+(pb?'   ·   Рекорд!':'')
- transition=.0001;phase=0;dragging=false;viewAngle=0
+ transition=.0001;phase=0;dragging=false;viewAngle=orbitPitch=0
  $('hud').style.opacity=0;motor.fx(85,3200,.81,1.35,true);motor.fx(42,349,.26,1.68)
 }
 
@@ -146,7 +146,7 @@ function choose(i){
  car.root.renderOrder=-6;car.root.scale.setScalar(1);car.dent(0,0);car.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(car.root)
 }
 function start(i,rolling=false){
- flight.stop();$('flight').hidden=true;$('hud').classList.remove('air','faded');$('goal').textContent='До портала'
+ keys.bank=keys.climb=0;flight.stop();$('flight').hidden=true;$('hud').classList.remove('air','faded');$('goal').textContent='До портала'
  if(!rolling){document.body.classList.remove('aiming');phase=0;transition=0;$('hud').style.opacity=1;$('transition').style.opacity=0;flash=0}
  if(!net.online){if(i!==4||save.unlocked>=4)save.level=i;store()}
  game=new Run(i,event);choose(i);obstacles(props,game)
@@ -160,9 +160,30 @@ function start(i,rolling=false){
  $('segments').innerHTML=cars.map((c,j)=>'<i class="'+(j<=i?'on':'')+'"></i>').join('')
  $('keys').style.opacity=rolling?0:1
  $('tip').hidden=rolling
- viewAngle=rolling?0:-.62;staging=rolling?0:1;snapCamera()
+ orbitPitch=0;viewAngle=rolling?0:-.62;staging=rolling?0:1;snapCamera()
 }
 let rush=0,kick=0,camPitch=0,camYaw=0,camLift=0,staging=1
+let orbitPitch=0,orbitX=0,orbitY=0
+function orbitMove(e){
+ const dx=e.clientX-orbitX,dy=e.clientY-orbitY
+ orbitX=e.clientX;orbitY=e.clientY
+ viewAngle+=dx*.009
+ orbitPitch=Math.max(-.48,Math.min(1.08,orbitPitch-dy*.0065))
+}
+function orbitView(g,plane=false){
+ if(!orbitPitch&&(!plane||!viewAngle))return
+ const p=camera.position,cx=g.x,cy=g.y+(plane?0:g.level===4?.95:.18),cz=-g.s
+ const x=p.x-cx,z=p.z-cz,h=p.y-cy,flatDist=Math.hypot(x,z),radius=Math.hypot(flatDist,h)
+ const old=Math.atan2(h,flatDist),angle=Math.atan2(x,z)-(plane?viewAngle:0)
+ const elevation=Math.max(-.92,Math.min(1.43,old+orbitPitch))
+ const dist=Math.cos(elevation)*radius
+ p.x=cx+Math.sin(angle)*dist;p.z=cz+Math.cos(angle)*dist
+ const floor=Math.abs(p.x)<edge&&!gap(-p.z)?terrain(p.x,-p.z)+.48:-Infinity
+ p.y=Math.max(cy+Math.sin(elevation)*radius,floor)
+ if(plane)camera.rotateOnWorldAxis(camera.up,-viewAngle)
+ const change=Math.atan2(p.y-cy,dist)-old
+ camera.rotateX(-change+Math.min(.135,Math.max(0,change-orbitPitch)*.45))
+}
 function snapCamera(){camPitch=Math.atan(grade(game.s));camYaw=game.yaw;camLift=game.y}
 function driveCamera(dt,intro=0){
  if(running)staging*=Math.exp(-dt*4.3)
@@ -186,6 +207,7 @@ function driveCamera(dt,intro=0){
  let focusH=g.y+(truck?1.05:0)+Math.sin(camPitch)*focus+(-.02+staging*1.07)
  if(g.wait)focusH=Math.max(focusH,base(g.s)-2)
  camera.lookAt(g.x+Math.sin(angle)*focus,focusH,-g.s-Math.cos(angle)*focus)
+ orbitView(g)
  camera.rotateZ(g.roll*.081-(g.steer*.021*clamp(v/35,0,1)))
  camera.position.y+=g.rumble*(rand()-.5)+(.008*rush+.006*kick)*Math.sin(now*43)
  camera.rotateZ(-g.steer*rush*.024)
@@ -240,6 +262,7 @@ function particles(dt){
    for(let o of pieces){o.visible=o.count>0;if(o.visible)o.instanceMatrix.needsUpdate=true}
 }
 function flyFrame(dt){
+ if(!dragging)viewAngle*=Math.exp(-dt*5.4)
  game.time+=dt
  let count=Math.max(1,Math.ceil(dt/DT))
  for(let j=0;j<count;j++){
@@ -361,7 +384,7 @@ function pause(b){
  }
 }
 function sound(){motor.start();save.sound=!save.sound;buttons();store();if(!save.sound)motor.update(false,0,0,false,0,false)}
-function cam(){save.cam=(save.cam+1)%3;buttons();store()}
+function cam(){orbitPitch=viewAngle=0;save.cam=(save.cam+1)%3;buttons();store()}
 $('sound').onclick=$('audio').onclick=sound;$('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false)
 $('cam').onclick=cam;$('quality').onclick=()=>{save.quality=(save.quality+1)%3;size();buttons();store()}
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}
@@ -392,13 +415,28 @@ for(let o of document.querySelectorAll('[data-key]')){
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onpointerdown=e=>{
  renderer.domElement.setPointerCapture(e.pointerId)
- if(flight.active&&e.button===0){keys.stick=true;steerJet(e);return}
- if(e.button===2||!running){dragging=true;return}
+ if(flight.active&&e.button===0){steerJet(e);return}
+ if(e.button===2||!running||e.pointerType==='touch'){orbitX=e.clientX;orbitY=e.clientY;dragging=true;return}
  if(e.button===0&&!paused&&!transition&&!flight.active)traffic.fire(e)
 }
-function steerJet(e){keys.bank=clamp((.5-e.clientX/innerWidth)*3,-1,1);keys.climb=clamp((.5-e.clientY/innerHeight)*3,-1,1)}
-renderer.domElement.onpointermove=e=>{if(flight.active&&keys.stick)steerJet(e);else if(dragging)viewAngle+=e.movementX*.009;else traffic.aim(e)}
-renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{dragging=false;keys.mouse=keys.stick=false;keys.bank=keys.climb=0}
+function steerJet(e){
+ const axis=v=>Math.sign(v)*Math.min(1,Math.max(0,Math.abs(v)-.038)*3.1)
+ keys.bank=axis(.5-e.clientX/innerWidth)
+ keys.climb=axis(.5-e.clientY/innerHeight)
+ const cue=document.getElementById('flightCue')
+ cue.style.left=e.clientX+'px';cue.style.top=e.clientY+'px'
+}
+renderer.domElement.onpointermove=e=>{
+ if(paused)return
+ if(dragging)orbitMove(e)
+ else if(flight.active)steerJet(e)
+ else traffic.aim(e)
+}
+renderer.domElement.onpointerup=renderer.domElement.onpointercancel=e=>{
+ dragging=false
+ if(e.pointerType==='touch')keys.bank=keys.climb=0
+}
+renderer.domElement.onpointerleave=()=>{keys.bank=keys.climb=0}
 addEventListener('resize',size)
 let acc=0,prev=0
 function loop(t){

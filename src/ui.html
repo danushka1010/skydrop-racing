@@ -89,7 +89,7 @@ button:disabled{opacity:.42;cursor:default}
  <div><div class="row"><span class="tag" id="stage">01 / 09</span><div id="segments"></div></div><h2 class="name" id="model">RIVA 82</h2><div class="row state"><span class="small">Вмятины</span><div class="bar"><i id="health"></i></div><span id="hp">0%</span></div></div>
  <div class="speed"><div><span id="gear">N</span><span id="speed">0</span></div><span class="small">км/ч</span><div class="row" id="rpm"></div></div></div>
  <div id="livenet" hidden></div>
- <div id="flight" hidden><div id="bearing"></div><div id="pilot"><kbd>W S</kbd> Газ　<kbd>A D</kbd> Крен　<kbd>↑ ↓</kbd> Высота　<kbd>Shift</kbd> Таран　<kbd>Пробел</kbd> Форсаж</div></div>
+ <div id="flight" hidden><i id="flightCue" style="position:fixed;pointer-events:none;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #17233b99,0 0 8px #00ffff99"></i><div id="bearing"></div><div id="pilot"><kbd>W S</kbd> Газ　Мышь — курс　<kbd>A D</kbd> Крен　<kbd>↑ ↓</kbd> Высота　<kbd>Shift</kbd> Таран　<kbd>Пробел</kbd> Форсаж</div></div>
  <div id="tip"><kbd>W</kbd> Нажми, чтобы начать спуск</div>
  <div id="keys" class="row"><span class="key"><kbd>A</kbd><kbd>D</kbd> Руль</span><span class="key"><kbd>S</kbd> Тормоз</span><span class="key"><kbd>R</kbd> Возврат</span><span class="key"><kbd>C</kbd> Камера</span></div>
  <div id="weapon" hidden><svg width="2.35em" height="1.44em" viewBox="0 0 52 32" fill="white"><path d="M1 4h6V2h4v2h32V2h4v2h4v10H30l-4 7H14l-3 9H1l6-16H1Zm15 10-1 5h10l2-5h-6v3h-2v-3Z"/></svg><span id="ammo">12 / 12</span><span class="key"><kbd>ЛКМ</kbd> Пистолет</span><span id="shots"></span></div>
@@ -105,13 +105,13 @@ button:disabled{opacity:.42;cursor:default}
 <div class="flex options"><span>Камера · C</span><button id="cam"></button></div>
 <div class="flex options"><span>Графика</span><button id="quality"></button></div>
 <div class="flex options"><span>Звук · M</span><button id="audio"></button><button id="full">На весь экран</button></div>
-<p>WASD / стрелки — управление &nbsp; · &nbsp; Пробел — ручник<br>R — возврат &nbsp; · &nbsp; Esc — пауза &nbsp; · &nbsp; ПКМ — обзор<br>Наводи мышью, ЛКМ или F — один выстрел. Целься в колесо, чтобы пробить шину на 8 секунд.<br>Полёт · A/D — крен, ↑/↓ — высота, W/S — скорость, пробел — форсаж. Можно вести самолёт мышью с зажатой ЛКМ. Удерживай Shift, чтобы лететь у дороги, отпусти для набора высоты.</p>
+<p>WASD / стрелки — управление &nbsp; · &nbsp; Пробел — ручник<br>R — возврат &nbsp; · &nbsp; Esc — пауза &nbsp; · &nbsp; ПКМ — обзор по горизонтали и вертикали<br>В прыжке W/S — наклон носа, A/D — крен. На скорости можно перелететь через борт.<br>Наводи мышью, ЛКМ или F — один выстрел. Целься в колесо, чтобы пробить шину на 8 секунд.<br>Полёт · A/D — крен, ↑/↓ — высота, W/S — скорость, пробел — форсаж. Веди мышью без клика. Верни курсор в центр для прямого полёта. Удерживай Shift, чтобы лететь у дороги, отпусти для набора высоты.</p>
 <div class="flex"><button id="restart">Начать спуск заново</button><button id="resume" class="primary">Продолжить</button></div>
 </div></div>
 <div class="veil" id="lobby" hidden><div class="panel">
 <div class="flex"><h2>ЗАЕЗД 1×1</h2><button id="hideRoom">✕</button></div>
 <p id="netstatus">Создай комнату и отправь другу ссылку. Выбери стартовую машину для обоих.</p>
-<label id="truckChoice"><input type="checkbox" id="trucks"> Начать вдвоём на КАМАЗах</label>
+<label id="truckChoice">Общая машина на старте <select id="trucks"><option value="0">Riva 82</option><option value="1">Dune XR</option><option value="2">Vega RS</option><option value="3">Raid 4X</option><option value="4">КАМАЗ 07</option><option value="5">Bison V8</option><option value="6">Kairo GT</option><option value="7">Sierra S</option><option value="8">Apex X</option></select></label>
 <div id="share" hidden><div class="flex"><input readonly id="invite" aria-label="Ссылка на комнату" onclick="this.select()"><button class="primary" id="copyLink">Скопировать</button></div></div>
 <p class="fine">Приглашай только знакомых. При прямом соединении браузеры обмениваются сетевыми адресами. Для связи используется публичный сервер с шифрованием данных комнаты.</p>
 <div class="flex"><button id="cancelRoom">Закрыть</button><button id="makeRoom" class="primary">Создать комнату</button><button id="joinRoom" class="primary" hidden>Присоединиться</button></div>

@@ -50,7 +50,7 @@ function airframe(){
  }
  return shell
 }
-export function aircraft(scene,camera,message,motor,complete){
+export function aircraft(scene,camera,message,motor,complete,orbitView){
  const root=airframe(),gates=group(scene),rings=[]
  let ghost=null,thrust=0,clock=0
  const plumes=root.children.filter(o=>o.name==='burner')
@@ -79,8 +79,8 @@ export function aircraft(scene,camera,message,motor,complete){
   ghost.position.set(p.x,p.y,-p.s);ghost.rotation.set(p.pitch,-p.yaw,p.roll,'YXZ')
  }
  function fly(dt,k){
-  let turn=clamp(+!!k.left- +!!k.right+(k.bank||0),-1,1)
-  let lift=clamp(+!!k.up- +!!k.down+(k.climb||0),-1,1)
+  let turn=(+!!k.left- +!!k.right)||(k.bank||0)
+  let lift=(+!!k.up- +!!k.down)||(k.skim?0:k.climb||0)
   if(k.hand&&!f.boosted)motor.fx(170,1490,.59,.64,true)
   f.boosted=!!k.hand;clock+=dt
   thrust=mix(thrust,k.hand?1:k.gas?.34:.04,1-Math.exp(-dt*9))
@@ -106,15 +106,22 @@ export function aircraft(scene,camera,message,motor,complete){
   f.bounce*=Math.exp(-dt*4.8)
   f.y=Math.max(ground+65+f.h,under+1)+f.bounce
   f.clearance=f.y-under
-  f.pitch=Math.atan(-grade(f.s)+f.dy/Math.max(f.v,70)*(.8-.7*low));f.yaw=-Math.PI+f.dx*.005;f.roll=f.dx*.014*(1-.55*low)
+  f.pitch=Math.atan2(-grade(f.s)*f.v+f.dy,Math.max(30,Math.hypot(f.v,f.dx)));f.yaw=-Math.PI-Math.atan2(f.dx,Math.max(35,f.v));f.roll=f.dx*.014*(1-.55*low)
   root.position.set(f.x,f.y,-f.s);root.rotation.set(f.pitch,-f.yaw,f.roll,'YXZ')
   let ang=Math.atan(-grade(f.s-9)),dy=Math.sin(ang),dz=Math.cos(ang)
   let trail=18-2.45*clamp(f.v/110,0,1)+thrust*1.4
   let up=6+low*1.35+thrust*.45
-  camera.position.set(f.x-f.dx*.088,f.y+up*dz-trail*dy,-f.s-trail*dz-up*dy)
+  const lookYaw=Math.atan2(f.dx,Math.max(54,f.v))*.77
+  const lookPitch=ang+(f.pitch-ang)*.69
+  const forwardX=Math.sin(lookYaw),forwardZ=Math.cos(lookYaw)
+  const ahead=Math.cos(lookPitch),rise=Math.sin(lookPitch)
+  const reach=trail*ahead+up*rise
+  camera.position.set(f.x-forwardX*reach,f.y+up*ahead-trail*rise,-f.s-forwardZ*reach)
+  const backS=-camera.position.z
+  if(Math.abs(camera.position.x)<edge&&!gap(backS))camera.position.y=Math.max(camera.position.y,terrain(camera.position.x,backS)+1.6)
   camera.position.y+=Math.sin(clock*49)*thrust*.041
-  camera.lookAt(f.x+f.dx*.058,f.y+15*dy+2.7+f.dy*.072,-f.s+15*dz)
-  camera.rotateZ(-f.roll*.19);camera.fov=58+Math.min(19,f.v*.152)+7.2*thrust;camera.updateProjectionMatrix()
+  camera.lookAt(f.x+forwardX*15*ahead,f.y+15*rise+2.7,-f.s+forwardZ*15*ahead)
+  orbitView(f,true);camera.rotateZ(-f.roll*.19);camera.fov=58+Math.min(19,f.v*.152)+7.2*thrust;camera.updateProjectionMatrix()
   for(let r of rings)if(prev>r.s&&f.s<=r.s){
     let ok=Math.hypot(f.x-r.x,f.h-r.h)<r.r
     r.o.visible=false

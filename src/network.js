@@ -64,7 +64,7 @@ export function multiplayer(begin,end,ondata,snapshot){
    const id=hex(random(8)),secret=host?random(16):new Uint8Array(invite.slice(1).match(/../g).map(x=>parseInt(x,16)))
    const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt','decrypt'])
    const prefix='skydrop/v4/'+hex(new Uint8Array(await crypto.subtle.digest('SHA-256',secret))).slice(0,32)+'/'
-   let initial=host&&$('trucks').checked?4:0,peer='',sock,last=Date.now(),tick,pc,dc,seq=0,lastSeq=-1,signalQueue=[],joined=false,closed=false
+   let initial=host?Number($('trucks').value):0,peer='',sock,last=Date.now(),tick,pc,dc,seq=0,lastSeq=-1,signalQueue=[],joined=false,closed=false
    const topic={in:prefix+(host?'a':'b'),out:prefix+(host?'b':'a')}
    let server=host?0:Number(invite[0])
    async function relay(obj){
@@ -111,7 +111,7 @@ export function multiplayer(begin,end,ondata,snapshot){
       if(peer&&peer!==a.id){relay({busy:1,to:a.id});return}
       peer=a.id;relay({ready:1,initial});return
     }
-    if(a.ready&&!host){initial=a.initial===4?4:0;peer=a.id;relay({ok:1});return}
+    if(a.ready&&!host){initial=Number.isInteger(a.initial)&&a.initial>=0&&a.initial<9?a.initial:0;peer=a.id;relay({ok:1});return}
     if(a.ok&&host){relay({go:1});start();return}
     if((a.go||a.p)&&!host&&!joined&&peer){start();return}
     if(!joined)return

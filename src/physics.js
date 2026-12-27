@@ -63,6 +63,18 @@ export class Run{
   if(!start){this.time+=2;this.retries++;this.damage*=.48;this.flat=0;this.flatTime=0;this.emit('return')}
   for(let a of this.props)if(a.s>s)a.broken=false
  }
+ railHit(){
+  const side=Math.sign(this.x),out=Math.abs(this.vx)
+  if(out>1.7)this.impact(Math.min(.39,.027*out),side)
+  const risk=(out-2.65)*.145+Math.max(0,this.speed-32)*.009+(this.ground?0:.21)
+  if(out>2.65&&(risk>=1||Math.random()<risk)){
+   this.vx=side*Math.max(6.7,out*.96)
+   this.vy=Math.max(this.vy,this.v*grade(this.s)+7.8)+1.6
+   this.ground=false;this.fall()
+  }else{
+   this.vx*=-.39;this.yaw*=-.32
+  }
+ }
  get speed(){return Math.hypot(this.v,this.vx,this.vy)}
  impact(force,side=0){
   this.damage=Math.min(1,this.damage+force);this.rumble=Math.min(.32,this.rumble+force*.95);this.emit('hit',force,side)
@@ -107,6 +119,11 @@ export class Run{
       let force=Math.max(0,(slope*this.v+Math.tan(bank)*this.vx-this.vy)*Math.cos(pitchBase))
       this.rumble=clamp(force*.013,.02,.28)
       if(this.air>.24){this.jumps++;this.airTime+=this.air}
+      if(this.air>.19){
+        const angle=Math.abs(this.pitch-pitchBase)+Math.abs(this.roll-bank)*.68
+        const loss=Math.min(.19,Math.max(0,angle-.23)*.21)
+        this.v*=1-loss;this.vx*=1-loss;this.pr*=.58;this.rr*=.58
+      }
       this.emit('land',force,this.air)
       if(force>13)this.impact((force-13)*.026)
     }
@@ -114,24 +131,34 @@ export class Run{
   }else this.air+=dt
   this.ground=on
   let throttle=k.gas?1:0,acc=throttle*m[3]
+  // The suspension already supplies gravity. Ease off engine braking and
+  // drag downhill, and retain momentum across gaps.
+  const hill=on&&!brake&&!hand&&this.v>=0?clamp(-slope/Math.hypot(1,slope),0,.55):0
   let target=m[2]*(this.flat?.69:1),drag=(m[3]+4.45)/(target*target)
+  drag*=on?1-.66*hill:.23
   if(this.boost>0){acc+=10;drag*=.42;this.boost-=dt}
   if(brake)acc=this.v>.45?-17:this.v> -6?-5:0
   if(hand)acc-=Math.sign(this.v)*8
-  if(!throttle&&!brake)acc-=Math.min(Math.max(0,this.v)*.32,3)
-  let drive=acc*grip, tyreAngle=this.steer*(.39/(1+sp*.062+sp*sp*.00085))*(hand?1.65:1)
+  if(!throttle&&!brake)acc-=Math.min(Math.max(0,this.v)*.32,3)*(1-1.65*hill)
+  let drive=acc*grip, tyreAngle=this.steer*(.415/(1+sp*.061+sp*sp*.00073))*(hand?1.65:1)
   let forward=cy*this.v+sy*this.vx, slip=cy*this.vx-sy*this.v
   let yawRate=clamp(tyreAngle*forward/(m[4]*(this.level===4?1.6:1.43)),-1.22,1.22)
-  this.yaw+=((yawRate*(on?1:.19))-(on?(hand?.89:2.7):.45)*this.yaw)*dt
+  this.yaw+=((yawRate*(on?1:.19))-(on?(hand?.78:3.15):.45)*this.yaw)*dt
   this.yaw=clamp(this.yaw,-1.04,1.04)
-  let side=clamp(-slip*(hand?2.1:7.8),-16*m[9],16*m[9])*grip
+  let side=clamp(-slip*(hand?1.68:9.3),-16*m[9],16*m[9])*grip
   this.drift=Math.abs(slip)
   let gslope=Math.cos(pitchBase)
   this.vx+=(fx+sy*drive+cy*side-this.vx*drag*sp*.72)*dt
-  this.v+=(fs+cy*drive*gslope-sy*side-this.v*drag*sp)*dt
-  this.vy+=(fy-9.81+drive*Math.sin(pitchBase)-this.vy*drag*sp)*dt
+  this.v+=(fs+(cy*drive+5.6*hill)*gslope-sy*side-this.v*drag*sp)*dt
+  this.vy+=(fy-9.81+(drive+5.6*hill)*Math.sin(pitchBase)-this.vy*drag*sp)*dt
   let pa=torqueP*.59+(pitchBase-this.pitch)*(on?45:7)-this.pr*(on?4:2.8)+(on?drive*.24:((k.back?1:0)-throttle*.14)*.92)
   let ra=torqueR*1.15+(bank-this.roll)*(on?46:6)-this.rr*(on?5:2.7)+(on?side*.75:turn*1.15)
+  if(!on){
+    const gain=Math.min(1,this.air*4.5)*(this.level===4?.8:1)
+    const tilt=(brake?1:0)-throttle*.56
+    pa=(pitchBase-this.pitch)*3.6-this.pr*2.55+tilt*7.4*gain
+    ra=-this.roll*4.2-this.rr*2.9-turn*9.8*gain
+  }
   this.pr=clamp(this.pr+pa*dt,-1.55,1.55);this.rr=clamp(this.rr+ra*dt,-3,3)
   this.pitch+=this.pr*dt;this.roll+=this.rr*dt
   this.spin-=Math.sign(this.v)*sp*dt/(this.level===4?.568:this.level===1?.431:this.level===3?.468:.333)
@@ -141,8 +168,8 @@ export class Run{
     if(this.y<min){this.y=min;this.vy=Math.max(this.vy,this.v*slope+this.vx*Math.tan(bank)-1)}
   }
   if(Math.abs(this.x)>edge-m[5]*.5&&Math.abs(this.x)<edge+1&&this.y<terrain(edge,this.s)+1.3&&!gap(s)&&this.vx*x>0){
-    if(Math.abs(this.vx)>1.7)this.impact(Math.min(.39,.027*Math.abs(this.vx)),Math.sign(x))
-    this.vx*=-.42;this.yaw*=-.42
+    this.railHit()
+    if(this.wait)return
   }
   if(this.y<base(this.s)-2.5||Math.abs(this.x)>edge+2||this.s< -15)this.fall()
   for(let [px,ps] of pads)if(s<ps+3&&this.s>=ps+3&&Math.abs(x-px)<1.73&&this.y<road(s)+2.9){

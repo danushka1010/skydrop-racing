@@ -58,7 +58,7 @@ body.aiming canvas{cursor:none}
 #garage{grid-template-columns:repeat(3,1fr);margin:.92em 0}#garage button{padding:.54em .2em}
 #garage button:nth-child(5):not(.sel){color:#cbb5ff;border:1px solid #8d60d8}
 #truckChoice{color:#d5c2ff;display:flex;align-items:center;gap:.6em;margin:1em 0}
-#trucks{accent-color:#a673ff;width:1.3em;height:1.3em}
+#trucks{padding:.58em .8em;min-width:9em;border-radius:.55em;border:1px solid #9c81d9;color:white;background:#242036;font:inherit}
 .panel .options{padding:.74em 0}
 .panel p{line-height:1.52;margin:.61em 0 1em}
 #segments i{width:1.24em}

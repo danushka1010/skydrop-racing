@@ -22,7 +22,8 @@ export function rivals(scene,camera,motor,scatter,message){
   car.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
   return {car,n,touch:0}
  }
- const bots=[1,2,3].map(spawn),remote=[],gun=group(scene)
+ let bots=[]
+ const fleet=[],remote=[],gun=group(scene)
  box(gun,0x202534,.079,.087,.329,0,0,0,.012)
  box(gun,0x464b55,.078,.043,.325,0,.031,0,.008)
  box(gun,0x141924,.069,.171,.099,0,-.109,.092,.014).rotation.x=-.23
@@ -39,12 +40,14 @@ export function rivals(scene,camera,motor,scatter,message){
  function fire(e){if(e)aim(e);if(cd<=0&&ammo>0&&!game.done&&!game.wait)pressed=pointer.clone()}
  function place(r,s,x,v){
   let g=r.g=new Run(game.level,(evt,val,d)=>{if(evt==='hit')r.car.dent(r.g.damage,d)})
-  g.model=[...game.model];g.model.splice(4,5,...garage[r.n].slice(4,9))
+  g.model=game.model
   g.props=[];g.x=x;g.s=s;g.y=terrain(x,s)+.58;g.v=v;g.vy=v*grade(s);g.pitch=Math.atan(grade(s))
   r.lane=x;r.touch=0;r.car.dent(0,0);r.car.root.visible=!online
  }
  function init(g,c){
   game=g;hero=c
+  for(const old of bots)old.car.root.visible=false
+  bots=online?[]:(fleet[g.level]??=[1,2,3].map(n=>({...spawn(g.level),n})))
   for(let r of bots)place(r,Math.min(1327,g.s+[0,11,22,36][r.n]),[0,-1.65,1.62,-.35][r.n],g.v)
   ammo=12;shot=cd=reload=marker=0;pressed=null
   gun.visible=blast.visible=line.visible=false
@@ -83,7 +86,7 @@ export function rivals(scene,camera,motor,scatter,message){
  function bump(r,dt){
   r.touch-=dt
   let g=r.g,h=contact(game,g)
-  if(h&&h.speed>1.25&&r.touch<=0){
+  if(h&&h.speed>.65&&r.touch<=0){
    let f=clamp(h.speed*.007,.022,.19)
    game.impact(f,h.side)
    if(!online)g.impact(f,-h.side)
@@ -121,6 +124,7 @@ export function rivals(scene,camera,motor,scatter,message){
    if(!airborne)bump(r,dt)
   }
   for(let i=0;i<bots.length;i++)for(let j=i+1;j<bots.length;j++)contact(bots[i].g,bots[j].g)
+  if(!airborne)for(const r of bots)bump(r,0)
  }
  function sortie(){
    hide()
@@ -151,7 +155,7 @@ export function rivals(scene,camera,motor,scatter,message){
     else ram(g,dir)
     f.v*=.79;f.dx-=dir*7;f.bounce=2.45;f.dy=Math.max(8,f.dy)
     scatter(g.x,g.y+.65,g.s,22,0);motor.fx(136,31,.79,.32);motor.fx(1350,95,.63,.27,true)
-    message('ТАРАН  ·  '+garage[r.n][0],1.05)
+    message('ТАРАН  ·  '+garage[g.level][0],1.05)
     r.immune=1.1
    }
  }
@@ -165,7 +169,7 @@ export function rivals(scene,camera,motor,scatter,message){
  }
  const current=()=>online?(peer?[peer]:[]):bots
  function draw(keys,active){
-  if(!online)for(let r of bots){r.car.root.visible=true;pose(r)}
+  if(online){if(peer)pose(peer)}else for(let r of bots){r.car.root.visible=!r.g.done;pose(r)}
   let ret=$('reticle')
   ret.style.left=(pointer.x*.5+.5)*100+'%';ret.style.top=(.5-pointer.y*.5)*100+'%'
   ret.className=marker>0?'hit':'';ret.hidden=!active
