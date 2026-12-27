@@ -48,7 +48,7 @@ export function plants(rail){
   c.fillStyle='#a4bc64';c.fillRect(126,0,4,1024)
  }),side:T.DoubleSide,alphaTest:.51})
  for(let d of [-1,1])for(let i=0;i<5;i++){
-  let x=d*9.4,z=-1146-36*i,y=terrain(x,-z),h=5.1+rand()*1.8
+  let x=d*4.72,z=-1146-36*i,y=terrain(x,-z),h=5.1+rand()*1.8
   cyl(rail,0x263042,.94,.73,.78,x,y+.35,z,16)
   cyl(rail,0xd7b299,.954,.94,.085,x,y+.73,z,16)
   cyl(rail,0x241814,.87,.88,.05,x,y+.78,z,16)

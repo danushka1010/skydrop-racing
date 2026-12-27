@@ -1,5 +1,5 @@
 import {T,group,box,lit,softTex,batch} from './lib.js'
-import {Run,grade,terrain,clamp,mix,gap,cars as garage} from './physics.js'
+import {Run,grade,terrain,clamp,mix,gap,edge,cars as garage} from './physics.js'
 import {buildCar} from './garage.js'
 import {contact} from './contact.js'
 const $=id=>document.getElementById(id)
@@ -45,7 +45,7 @@ export function rivals(scene,camera,motor,scatter,message){
  }
  function init(g,c){
   game=g;hero=c
-  for(let r of bots)place(r,Math.min(1327,g.s+[0,11,22,36][r.n]),[0,-3.12,2.9,-.65][r.n],g.v)
+  for(let r of bots)place(r,Math.min(1327,g.s+[0,11,22,36][r.n]),[0,-1.65,1.62,-.35][r.n],g.v)
   ammo=12;shot=cd=reload=marker=0;pressed=null
   gun.visible=blast.visible=line.visible=false
  }
@@ -99,13 +99,13 @@ export function rivals(scene,camera,motor,scatter,message){
    if(g.done)continue
    if(g.wait){g.step(dt,{});if(!g.wait)g.x=r.lane;continue}
    let max=game.model[2],target=(airborne?21+r.n*2:clamp(game.v*(.81+.047*r.n)+.16*(12-ds),6,max*1.08))*(g.flat?.64:1)
-   let x=r.lane+Math.sin(timer*.55+2.8*r.n)*1.34
+   let x=r.lane+Math.sin(timer*.55+2.8*r.n)*.67
    for(let other of bots){
     if(other===r)continue
     let gap=other.g.s-g.s
     if(gap>0&&gap<8&&Math.abs(g.x-other.g.x)<2.3)x+=Math.sign(g.x-other.g.x)*2.6
    }
-   let err=clamp(x,-4.2,4.2)-g.x
+   let err=clamp(x,-2.1,2.1)-g.x
    g.steer=clamp(err*.345-g.vx*.12-g.yaw*1.39+(g.flat||0)*.23,-1,1)
    g.step(dt,{gas:g.v<target})
    for(let a of game.props){
@@ -188,7 +188,7 @@ export function rivals(scene,camera,motor,scatter,message){
      let end=hit?hit.point:ray.ray.at(155,vec())
      for(let d=1;d<(hit?.distance||155);d+=.65){
        let p=ray.ray.at(d,vec()),s=-p.z
-       if(Math.abs(p.x)<11.4&&!gap(s)&&s>=-16&&s<1340&&p.y<terrain(p.x,s)){hit=null;end=p;break}
+       if(Math.abs(p.x)<edge&&!gap(s)&&s>=-16&&s<1340&&p.y<terrain(p.x,s)){hit=null;end=p;break}
      }
      cd=.182;shot=.067;ammo--;if(!ammo)reload=1.22
      motor.fx(1860,102,.68,.125,true);motor.fx(163,45,.45,.11)

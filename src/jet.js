@@ -1,5 +1,5 @@
 import {T,group,box,cyl,mat,lit,mesh,beam,batch,quad,geo,softTex,canvas} from './lib.js'
-import {base,grade,clamp,mix,finish,terrain,gap} from './physics.js'
+import {base,grade,clamp,mix,finish,terrain,gap,edge} from './physics.js'
 function airframe(){
  const shell=new T.Group(),navy=mat(0x182636,{metalness:.59,roughness:.34}),silver=mat(0x8396a0,{metalness:.63,roughness:.31}),gold=mat(0xff951a,{metalness:.32}),iron=mat(0x3f4c5b,{metalness:.71}),hot=lit(0xfff5cd),blue=lit(0x18bcff)
  const glass=mat(0x254269,{metalness:.84,roughness:.12}),soft=softTex()
@@ -102,7 +102,7 @@ export function aircraft(scene,camera,message,motor,complete){
   f.dy=mix(f.dy,vertical*a,1-Math.exp(-dt*7.7));f.h=clamp(f.h+f.dy*dt,-64,95)
   if(f.h<=-64||f.h>=95)f.dy=0
   f.s-=f.v*dt
-  let ground=base(f.s),under=Math.abs(f.x)<11.42&&!gap(f.s)?terrain(f.x,f.s):ground
+  let ground=base(f.s),under=Math.abs(f.x)<edge&&!gap(f.s)?terrain(f.x,f.s):ground
   f.bounce*=Math.exp(-dt*4.8)
   f.y=Math.max(ground+65+f.h,under+1)+f.bounce
   f.clearance=f.y-under

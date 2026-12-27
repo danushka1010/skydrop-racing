@@ -87,7 +87,7 @@ export function pavement(){
     vec3 eye=posR-cameraPosition;
     float dist=length(eye);
     vec3 ray=eye/dist;
-    vec2 tile=vMapUv*5.7;
+    vec2 tile=vMapUv*vec2(2.85,5.7);
     vec3 grain=texture2D(rock,tile).brg;
     vec2 relief=grain.gb*2.-1.;
     float p=texture2D(rock,tile*.136+relief*.016).b;
@@ -103,14 +103,14 @@ export function pavement(){
     float mirrorAmt=(.034+.335*fres)*(.69+wet*.66);
     vec3 base=outgoingLight*pow(grain.r*2.45,2.)*.51*vec3(.71,.84,1.11);
     vec3 spec=env*mirrorAmt+vec3(1.,.44,.13)*(lut.a*2.51)*wet;
-    float off=abs(abs(posR.x)-5.72);
+    float off=abs(abs(posR.x)-2.86);
     float strip=exp(-off*1.7)*(.74+.26*sin(posR.z*.89));
     spec+=vec3(.29,.08,.012)*strip*(.83+relief.x+wet);
     vec2 uv=clipR.xy/clipR.w*.5+.5;
     vec4 carRef=texture2D(refCars,uv+relief*vec2(.026,.093)*(1.19-.49*wet));
     vec2 dp=vec2(posR.x-frameData.x,posR.z+frameData.y);
     vec2 local=vec2(dot(dp,vec2(az.y,az.x)),dot(dp,vec2(-az.x,az.y)));
-    float mask=(1.-smoothstep(23.,55.,dist))*(1.-smoothstep(.17,.28,edge));
+    float mask=(1.-smoothstep(23.,55.,dist))*(1.-smoothstep(.235,.38,edge));
     spec=mix(spec,carRef.rgb*.27,carRef.a*mask*(.48+wet*.39));
     float streak=abs(abs(local.x+relief.x*.13)-.63);
     float lamp=exp(-5.6*streak-abs(local.y-2.62)*1.29)*smoothstep(1.68,2.04,local.y);

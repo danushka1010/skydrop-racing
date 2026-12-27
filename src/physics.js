@@ -11,7 +11,7 @@ export const cars=[
  ['Sierra S',0xff1734,70,11.8,2.63,2.02,2.33,2.18,1.16,1.29,.92],
  ['Apex X',0xbdff14,83,14.9,2.79,2.1,2.45,2.31,1.09,1.4,1.08]
 ]
-export const finish=1330, endSlope=1140, len=59,gapSize=10,sections=15,first=55,last=first+len*sections, R=6.55,flat=5,edge=11.42
+export const finish=1330, endSlope=1140, len=59,gapSize=10,sections=15,first=55,last=first+len*sections, R=3.275,flat=2.5,edge=5.71
 export function base(s){
  let a=clamp(s,0,42), b=clamp(s-960,0,180)
  return 635-.25*Math.min(s,0)-.25*a-.33*a*a/84-.58*clamp(s-42,0,918)-.58*(b-b*b/360)
@@ -37,7 +37,7 @@ export function wall(x,s){
  return (R-Math.sqrt(R*R-dx*dx))*factor(s)
 }
 export const terrain=(x,s)=>road(s)+wall(x,s)
-export const pads=[[0,28],[3.35,124],[-3.25,301],[2.95,478],[-3.2,655],[3.3,832],[0,1050],[0,1160],[0,1242]]
+export const pads=[[0,28],[3.35,124],[-3.25,301],[2.95,478],[-3.2,655],[3.3,832],[0,1050],[0,1160],[0,1242]].map(([x,s])=>[x*.5,s])
 export const checkpoints=[0,first+len*5+8,first+len*10+8,1022,1155]
 export const DT=1/120
 export class Run{
@@ -46,15 +46,15 @@ export class Run{
   this.props=[]
   for(let i=0;i<sections;i++){
     let s=first+i*len+30,x=[-4.2, -1.4, 3.25, .25, -3.6, 1.3, 4, -.5,-4.4,1.15,-2.25,3.7,-4.4,1.65,3.6][i]
-    if(level%2)x=-x
+    x*=level%2?-.5:.5
     let type=i%3==0?'barrel':'crate'
     for(let j=0;j<(i%3==0?2:3);j++){
-      this.props.push({x:x+(j-1)*1.14,s:s+j*.26,type})
+      this.props.push({x:x+(j-(type==='barrel'?.5:1))*1.14,s:s+j*.26,type})
     }
     if(i%3==1&&i!==13)this.props.push({x,s:s+.26,type,h:1.02})
     for(let j=0;j<3;j++)this.props.push({x:x+Math.sign(x)*.45*j,s:s-5-j*2.8,type:'cone'})
   }
-  for(let s=1130;s<finish;s+=20)for(let d of [-1,1])this.props.push({x:6*d,s,type:'cone'})
+  for(let s=1130;s<finish;s+=20)for(let d of [-1,1])this.props.push({x:3.42*d,s,type:'cone'})
   this.reset(true)
  }
  reset(start=false){
@@ -140,12 +140,12 @@ export class Run{
     let min=terrain(this.x,this.s)+.31
     if(this.y<min){this.y=min;this.vy=Math.max(this.vy,this.v*slope+this.vx*Math.tan(bank)-1)}
   }
-  if(Math.abs(this.x)>edge-.65&&Math.abs(this.x)<edge+1&&this.y<terrain(edge,this.s)+1.3&&!gap(s)&&this.vx*x>0){
+  if(Math.abs(this.x)>edge-m[5]*.5&&Math.abs(this.x)<edge+1&&this.y<terrain(edge,this.s)+1.3&&!gap(s)&&this.vx*x>0){
     if(Math.abs(this.vx)>1.7)this.impact(Math.min(.39,.027*Math.abs(this.vx)),Math.sign(x))
     this.vx*=-.42;this.yaw*=-.42
   }
   if(this.y<base(this.s)-2.5||Math.abs(this.x)>edge+2||this.s< -15)this.fall()
-  for(let [px,ps] of pads)if(s<ps+3&&this.s>=ps+3&&Math.abs(x-px)<2.75&&this.y<road(s)+2.9){
+  for(let [px,ps] of pads)if(s<ps+3&&this.s>=ps+3&&Math.abs(x-px)<1.73&&this.y<road(s)+2.9){
     this.boost=1.32;this.v+=3.5;this.vy+=3.5*slope;this.pads++;this.emit('boost')
   }
   for(let obj of this.props){
@@ -159,7 +159,7 @@ export class Run{
     }
   }
   if(this.cp<checkpoints.length-1&&this.s>=checkpoints[this.cp+1]&&!this.wait&&Math.abs(this.x)<edge){this.cp++;this.emit('save')}
-  if(this.s>=finish&&!this.wait&&Math.abs(x)<edge&&this.y>base(finish)-1){if(Math.abs(x)>9.85){this.fall();return};this.done=true;this.emit('finish')}
+  if(this.s>=finish&&!this.wait&&Math.abs(x)<edge&&this.y>base(finish)-1){this.done=true;this.emit('finish')}
  }
 }
 

@@ -1,5 +1,5 @@
 import {T,group,mesh,box,lit,softTex,rand} from './lib.js'
-import {cars,Run,DT,finish,clamp,smooth,grade,terrain,gap,road,mix,base,wall} from './physics.js'
+import {cars,Run,DT,finish,clamp,smooth,grade,terrain,gap,road,mix,base,wall,edge} from './physics.js'
 import {buildCar} from './garage.js'
 import {world} from './world.js'
 import {circuit} from './track.js'
@@ -207,7 +207,7 @@ function positionCar(){
  let h=terrain(g.x,g.s),height=Math.max(0,g.y-h-.56),d=grade(g.s)
  if(!gap(g.s)&&!gap(g.s-.2)&&!gap(g.s+.2))d=(road(g.s+.2)-road(g.s-.2))/.4
  for(let [o,m] of [[sh,.93],[sh2,.66]]){
-  o.visible=!gap(g.s)&&Math.abs(g.x)<11&&g.y>h-.08
+  o.visible=!gap(g.s)&&Math.abs(g.x)<edge&&g.y>h-.08
   o.position.set(g.x-(o===sh?.18:0),h+.042,-g.s)
   o.rotation.set(Math.atan(d)-Math.PI/2,-g.yaw*.7,0,'YXZ')
   o.material.opacity=m*.64/(1+height*.75)

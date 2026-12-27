@@ -20,7 +20,7 @@ export function circuit(scene){
   let theta=Math.acos(1-(R-Math.sqrt(R*R-(edge-flat)**2))/R)*j/18
   cols.push([d*(flat+R*Math.sin(theta)),d*(flat+R*theta)])
  }
- for(let j of [-5,-4,0,4,5])cols.push([j,j])
+ for(let j of [-flat,-2,0,2,flat])cols.push([j,j])
  cols.sort((a,b)=>a[0]-b[0])
  for(let [a,b] of ss){
    let pos=[],uv=[],idx=[],clr=[],N=cols.length
@@ -35,7 +35,7 @@ export function circuit(scene){
      for(let k=0;k<N;k++){
       let [x,u]=cols[k],h=terrain(x,s)
       pos.push(x,h,-s);uv.push(.5+u/(cols.at(-1)[1]*2),s/29.2)
-      let y=1-.17*Math.exp(-Math.pow((Math.abs(x)-6.3)/2.7,2))-.24*Math.pow(Math.abs(x)/edge,10)
+      let y=1-.17*Math.exp(-Math.pow((Math.abs(x)-3.15)/1.35,2))-.24*Math.pow(Math.abs(x)/edge,10)
       clr.push(y,y,y)
       if(j&&k){let n=j*N+k;idx.push(n-N-1,n-N,n,n-N-1,n,n-1)}
      }
@@ -52,8 +52,8 @@ export function circuit(scene){
    for(let d of [-1,1]){
      let x=d*edge,lastPt
      for(let s=Math.max(a+1,28);s<b-1.6;s+=6.4){
-       patch(rail,white,5.34*d,s,.12,1.24,.04)
-       patch(rail,lime,5.62*d,s,.14,.56,.044)
+       patch(rail,white,2.67*d,s,.09,1.24,.04)
+       patch(rail,lime,2.81*d,s,.11,.56,.044)
      }
      for(let j=0;j<=Math.ceil((b-a)/3.5);j++){
        let s=a+j*(b-a)/Math.ceil((b-a)/3.5),h=terrain(x,s)
@@ -63,18 +63,18 @@ export function circuit(scene){
        lastPt=[x,h,-s]
      }
      if(a>=first&&a<last+1){
-       let x1=d*9.32
-       box(rail,lime,3.1,.105,.08,x1,road(a)+.37,-a+.055)
+       let x1=d*4.66
+       box(rail,lime,1.55,.105,.08,x1,road(a)+.37,-a+.055)
        box(rail,orange,.275,1.49,.15,d*(edge-.09),terrain(d*edge,a)-.64,-a+.08)
      }
    }
    if(a>=first&&a<last){
-     for(let j=-5;j<5;j++)patch(rail,(j%2)?white:orange,j+.5,b-.68,1,.66,.023)
+     for(let j=-5;j<5;j++)patch(rail,(j%2)?white:orange,(j+.5)*.5,b-.68,.5,.66,.023)
    }
  }
  for(let d of [-1,1]){
    for(let j=0;j<3;j++){
-    let s=9+j*16,x=d*7.7,y=terrain(x,s)
+    let s=9+j*16,x=d*5.39,y=terrain(x,s)
     box(rail,metal.steel,.21,4.85,.24,x,y+2.42,-s)
     for(let k=0;k<4;k++)box(rail,0x3d4451,.31,.08,.31,x,y+.22+1.29*k,-s)
     box(rail,metal.rail,.47,.92,.47,x,y+.48,-s)
@@ -84,7 +84,7 @@ export function circuit(scene){
     beam(rail,lime,[x,y+4.56,-s+.09],[x-d*1.75,y+4.89,-s+.09],.1,.085)
    }
    for(let j=0;j<18;j++){
-    let s=-12+j*2.52,x=d*6.52
+    let s=-12+j*2.52,x=d*4.88
     for(let m of [0,1,2]){
       let h=[.38,.64,.14][m]
       beam(rail,[metal.rail,j%5?lime:white,0x485165][m],[x,terrain(x,s)+h,-s],[x,terrain(x,s+2.52)+h,-s-2.52],m?.55:.52,m?.073:.71)
@@ -95,12 +95,12 @@ export function circuit(scene){
     }
    }
    for(let s=1128;s<finish;s+=12){
-    let x=d*10
+    let x=d*5.43
     box(rail,metal.steel,.37,5,.41,x,base(s)+2.5,-s)
     box(rail,cyan,.13,3.92,.431,x,base(s)+2.86,-s);box(rail,metal.rail,.54,.95,.52,x,base(s)+.49,-s)
    }
  }
- for(let j=-11;j<11;j++)for(let k=0;k<2;k++)patch(rail,(j+k)%2?white:dash,j*.47+.235,5+k*.45,.47,.45)
+ for(let j=-11;j<11;j++)for(let k=0;k<2;k++)patch(rail,(j+k)%2?white:dash,j*.235+.1175,5+k*.45,.235,.45)
  let padMaps=[0,1,2].map((n)=>lit(0xffffff,{map:canvas(512,1024,(c,w,h)=>{
    c.fillStyle=['#108da2','#b92052','#e56611'][n];c.fillRect(0,0,w,h)
    for(let j=0;j<1024;j+=13)for(let k=0;k<512;k+=13){c.fillStyle='#1717334f';c.fillRect(k,j,9,9)}
@@ -120,12 +120,12 @@ export function circuit(scene){
  }),side:T.DoubleSide}))
  pads.forEach(([x,s],i)=>{for(let j=0;j<5;j++){
    let a=s+j*2,b=a+2
-   let m=patch(rail,padMaps[i%3],x,a,4.3,2,.067)
+   let m=patch(rail,padMaps[i%3],x,a,2.15,2,.067)
    m.geometry.setAttribute('uv',new T.Float32BufferAttribute([0,j/5,1,j/5,1,(j+1)/5,0,(j+1)/5],2))
  }})
  for(let s of checkpoints.slice(1)){
    for(let d of [-1,1]){
-     let x=d*8.72,h=terrain(x,s)
+     let x=d*5.11,h=terrain(x,s)
      box(rail,black,.59,5.9,.6,x,h+2.9,-s)
      box(rail,lime,.33,5.64,.63,x,h+2.9,-s)
      box(rail,white,1.21,.14,.6,x,h+5.88,-s)
