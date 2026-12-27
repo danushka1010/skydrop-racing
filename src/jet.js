@@ -1,5 +1,5 @@
 import {T,group,box,cyl,mat,lit,mesh,beam,batch,quad,geo,softTex,canvas} from './lib.js'
-import {base,grade,clamp,mix,finish} from './physics.js'
+import {base,grade,clamp,mix,finish,terrain,gap} from './physics.js'
 function airframe(){
  const shell=new T.Group(),navy=mat(0x182636,{metalness:.59,roughness:.34}),silver=mat(0x8396a0,{metalness:.63,roughness:.31}),gold=mat(0xff951a,{metalness:.32}),iron=mat(0x3f4c5b,{metalness:.71}),hot=lit(0xfff5cd),blue=lit(0x18bcff)
  const glass=mat(0x254269,{metalness:.84,roughness:.12}),soft=softTex()
@@ -46,13 +46,14 @@ function airframe(){
   let glow=new T.Sprite(new T.SpriteMaterial({map:soft,color:0x3acfff,blending:T.AdditiveBlending,depthWrite:false}))
   glow.position.set(d*.887,0,5.51);glow.scale.set(3,3,1);shell.add(glow)
   let flame=mesh(shell,new T.ConeGeometry(.399,3.34,24),lit(0x60cfff,{transparent:true,opacity:.46,blending:T.AdditiveBlending,depthWrite:false}),d*.887,0,6.86)
-  flame.rotation.x=Math.PI/2
+  flame.rotation.x=Math.PI/2;flame.name='burner'
  }
  return shell
 }
 export function aircraft(scene,camera,message,motor,complete){
  const root=airframe(),gates=group(scene),rings=[]
- let ghost=null
+ let ghost=null,thrust=0,clock=0
+ const plumes=root.children.filter(o=>o.name==='burner')
  let f={root,active:false,s:finish,x:48,h:0,v:0,dx:0,dy:0,score:0}
  for(let [s,x,h] of [[1020,38,0],[711,-26,15],[377,21,-8],[0,0,0]]){
    let o=group(gates,x,base(s)+65+h,-s),r=s?29:34,color=lit(s?0x5eeeff:0xffb21e)
@@ -65,7 +66,7 @@ export function aircraft(scene,camera,message,motor,complete){
    batch(o,true);rings.push({o,x,h,s,r})
  }
  function reset(retry=false){
-  Object.assign(f,{s:retry?340:finish,x:retry?0:48,dx:0,dy:0,h:0,v:retry?53:0,active:true})
+  Object.assign(f,{s:retry?340:finish,x:retry?0:48,dx:0,dy:0,h:0,v:retry?53:0,active:true,bounce:0,low:false,boosted:false})
   if(!retry)f.score=0
   gates.visible=root.visible=true;root.scale.setScalar(1);scene.add(root)
   for(let r of rings)r.o.visible=r.s<f.s
@@ -78,18 +79,42 @@ export function aircraft(scene,camera,message,motor,complete){
   ghost.position.set(p.x,p.y,-p.s);ghost.rotation.set(p.pitch,-p.yaw,p.roll,'YXZ')
  }
  function fly(dt,k){
-  let turn=+!!k.left- +!!k.right,lift=+!!k.up- +!!k.down
+  let turn=clamp(+!!k.left- +!!k.right+(k.bank||0),-1,1)
+  let lift=clamp(+!!k.up- +!!k.down+(k.climb||0),-1,1)
+  if(k.hand&&!f.boosted)motor.fx(170,1490,.59,.64,true)
+  f.boosted=!!k.hand;clock+=dt
+  thrust=mix(thrust,k.hand?1:k.gas?.34:.04,1-Math.exp(-dt*9))
+  for(let o of plumes){
+   o.scale.y=.56+thrust*1.65+.09*Math.sin(clock*71)
+   o.position.z=5.20+1.67*o.scale.y
+   o.material.opacity=.24+.53*thrust
+  }
   f.v=mix(f.v,k.hand?166:k.back?40:k.gas?110:f.v>1?72:0,1-Math.exp(-dt*1.87))
   let a=Math.min(1,f.v*.052),prev=f.s
-  f.dx=mix(f.dx,turn*56*a,1-Math.exp(-dt*4.15));f.x=clamp(f.x+f.dx*dt,-169,169)
-  f.dy=mix(f.dy,a*lift*37-f.h*.59,1-Math.exp(-dt*4.66));f.h=clamp(f.h+f.dy*dt,-41,95)
-  f.s-=f.v*dt;f.y=base(f.s)+65+f.h
-  f.pitch=Math.atan(-grade(f.s)+f.dy/Math.max(f.v,40));f.yaw=-Math.PI+f.dx*.005;f.roll=f.dx*.014
+  let skim=k.skim&&!lift,low=clamp((-f.h-29)/31,0,1)
+  let strafe=turn*(56-36*low)*a
+  if(skim&&!turn)strafe=clamp(-f.x*3,-54,54)*a
+  f.dx=mix(f.dx,strafe,1-Math.exp(-dt*(5.4+low*4)));f.x=clamp(f.x+f.dx*dt,-169,169)
+  let vertical=skim?clamp((-63.95-f.h)*4.8,-56,30):lift?lift*49:0
+  if(!skim&&f.low&&!lift)vertical=clamp(-f.h*3,-44,57)
+  if(skim)f.low=true
+  if(lift||f.h>-.7&&!skim)f.low=false
+  f.dy=mix(f.dy,vertical*a,1-Math.exp(-dt*7.7));f.h=clamp(f.h+f.dy*dt,-64,95)
+  if(f.h<=-64||f.h>=95)f.dy=0
+  f.s-=f.v*dt
+  let ground=base(f.s),under=Math.abs(f.x)<11.42&&!gap(f.s)?terrain(f.x,f.s):ground
+  f.bounce*=Math.exp(-dt*4.8)
+  f.y=Math.max(ground+65+f.h,under+1)+f.bounce
+  f.clearance=f.y-under
+  f.pitch=Math.atan(-grade(f.s)+f.dy/Math.max(f.v,70)*(.8-.7*low));f.yaw=-Math.PI+f.dx*.005;f.roll=f.dx*.014*(1-.55*low)
   root.position.set(f.x,f.y,-f.s);root.rotation.set(f.pitch,-f.yaw,f.roll,'YXZ')
   let ang=Math.atan(-grade(f.s-9)),dy=Math.sin(ang),dz=Math.cos(ang)
-  camera.position.set(f.x-f.dx*.088,f.y+6*dz-18*dy,-f.s-18*dz-6*dy)
-  camera.lookAt(f.x+f.dx*.058,f.y+15*dy+2.7,-f.s+15*dz)
-  camera.rotateZ(-f.roll*.12);camera.fov=59+f.v*.062;camera.updateProjectionMatrix()
+  let trail=18-2.45*clamp(f.v/110,0,1)+thrust*1.4
+  let up=6+low*1.35+thrust*.45
+  camera.position.set(f.x-f.dx*.088,f.y+up*dz-trail*dy,-f.s-trail*dz-up*dy)
+  camera.position.y+=Math.sin(clock*49)*thrust*.041
+  camera.lookAt(f.x+f.dx*.058,f.y+15*dy+2.7+f.dy*.072,-f.s+15*dz)
+  camera.rotateZ(-f.roll*.19);camera.fov=58+Math.min(19,f.v*.152)+7.2*thrust;camera.updateProjectionMatrix()
   for(let r of rings)if(prev>r.s&&f.s<=r.s){
     let ok=Math.hypot(f.x-r.x,f.h-r.h)<r.r
     r.o.visible=false
@@ -100,7 +125,7 @@ export function aircraft(scene,camera,message,motor,complete){
     if(ok){f.score++;motor.fx(450,1210,.21,.36);message('КОЛЬЦО  '+f.score+' / 3',.7)}
   }
   let target=rings.find(r=>r.s<f.s)||rings.at(-1),diff=f.x-target.x
-  document.getElementById('bearing').textContent=(Math.abs(diff)<10?'◆':diff>0?'▶ '+Math.round(diff)+' м':'◀ '+Math.round(-diff)+' м')+'   ·   '+(target.s?'КОЛЬЦО':'СТАРТ')+'   '+Math.ceil(f.s-target.s)+' м'
+  document.getElementById('bearing').textContent='↕ '+Math.round(f.clearance)+' м   ·   '+(Math.abs(diff)<10?'◆':diff>0?'▶ '+Math.round(diff)+' м':'◀ '+Math.round(-diff)+' м')+'   ·   '+(target.s?'КОЛЬЦО':f.h< -28?'СТАРТ  ↑ ВЫШЕ':f.h>28?'СТАРТ  ↓ НИЖЕ':'СТАРТ')+'   '+Math.ceil(f.s-target.s)+' м'
  }
  stop()
  return Object.assign(f,{reset,stop,fly,follow})

@@ -7,8 +7,8 @@ import {obstacles,updateProps} from './props.js'
 import {traces} from './traces.js'
 import {aircraft} from './jet.js'
 import {multiplayer} from './network.js'
-import {rivals,dent} from './rivals.js'
-import {Motor,tunnel} from './effects.js'
+import {rivals,dent,ram} from './rivals.js'
+import {Motor,tunnel,airflow} from './effects.js'
 import {bake} from './cache.js'
 import {mirror} from './road.js'
 import {environment,prepare,timber,plate} from './light.js'
@@ -73,7 +73,7 @@ function event(evt,a,b){
    returning=false
    $('result').textContent='ОБРАТНЫЙ ПОЛЁТ   /   1 330 М'
    $('newName').textContent='Falcon S9'
-   $('stats').textContent='Пролети через золотое кольцо над стартом'
+   $('stats').textContent='Вернись в золотое кольцо над стартом'
    traffic.hide();sh.visible=sh2.visible=false
    for(let p of pieces)p.visible=false
    document.body.classList.remove('aiming')
@@ -81,7 +81,7 @@ function event(evt,a,b){
    $('hud').style.opacity=0;motor.fx(85,3200,.81,1.35,true);motor.fx(42,349,.26,1.68)
  }
 }
-let streaks=traces(scene)
+let streaks=traces(scene),wind=airflow(scene)
 let traffic=rivals(scene,camera,motor,scatter,message)
 let flight=aircraft(scene,camera,message,motor,land),returning=false,opponent='на старте',round=0
 function snapshot(){
@@ -100,6 +100,7 @@ function ondata(a){
   opponent=(mode===1?'Полёт':mode===2?'Портал':cars[level][0])+'  /  '+Math.max(0,Math.round(mode===1?s:finish-s))+' м'
   flight.follow(mode===1?pos:null);traffic.receive(mode===0?pos:null)
  }
+ if(Array.isArray(a.ram)&&a.ram[1]===game.level&&[1,-1].includes(a.ram[0])&&!game.done&&!flight.active&&!game.wait&&!transition){ram(game,a.ram[0]);message('УДАР ИСТРЕБИТЕЛЯ',1.2)}
  if(Array.isArray(a.hit)&&!flight.active&&!game.done&&!game.wait&&!transition){
    let [side,index,target]=a.hit
    if(Math.abs(side)!==1||!Number.isInteger(index)||index< -1||index>3||target!==game.level)return
@@ -161,18 +162,20 @@ function start(i,rolling=false){
  $('tip').hidden=rolling
  viewAngle=rolling?0:-.62;staging=rolling?0:1;snapCamera()
 }
-let camPitch=0,camYaw=0,camLift=0,staging=1
+let rush=0,kick=0,camPitch=0,camYaw=0,camLift=0,staging=1
 function snapCamera(){camPitch=Math.atan(grade(game.s));camYaw=game.yaw;camLift=game.y}
 function driveCamera(dt,intro=0){
  if(running)staging*=Math.exp(-dt*4.3)
  let g=game,v=g.speed,far=save.cam===1,close=save.cam===2
+ rush=mix(rush,running?smooth((v-7)/56):0,1-Math.exp(-dt*4.3))
+ kick=mix(kick,g.boost>0?1:0,1-Math.exp(-dt*(g.boost>0?10:4)))
  let slope=Math.atan(grade(g.s+10))
  camPitch=mix(camPitch,slope,1-Math.exp(-dt*5.4));camYaw=mix(camYaw,g.yaw*.62,1-Math.exp(-dt*6.1));camLift=mix(camLift,g.y,1-Math.exp(-dt*16))
  if(!dragging&&running)viewAngle*=Math.exp(-dt*5.4)
  let angle=camYaw+viewAngle+intro*.86
  let truck=g.level===4
- let back=(truck?2.68:0)+(-.23*staging)+(far?8.6:close?4.02:6.05)+Math.min(v*.008,.72)+intro*1.54
- let up=(truck?1.94:g.level===3?.55:0)+(-1.06*staging)+(far?3.27:close?.81:1.68-.38*smooth(v/24))+intro*.53
+ let back=(truck?2.68:0)+(-.23*staging)+(far?8.6:close?4.02:6.05)+-.46*rush+.58*kick+intro*1.54
+ let up=(truck?1.94:g.level===3?.55:0)+(-1.06*staging)+(far?3.27:close?.81:1.68-.38*smooth(v/24))+intro*.53-(close?.07:.23)*rush
  let rise=Math.max(0,camLift-g.y+g.vy*.057)*.37
  let zz=back*Math.cos(camPitch)+up*Math.sin(camPitch),yy=up*Math.cos(camPitch)-back*Math.sin(camPitch)
  let dx=-Math.sin(angle)*zz,dz=Math.cos(angle)*zz
@@ -184,8 +187,10 @@ function driveCamera(dt,intro=0){
  if(g.wait)focusH=Math.max(focusH,base(g.s)-2)
  camera.lookAt(g.x+Math.sin(angle)*focus,focusH,-g.s-Math.cos(angle)*focus)
  camera.rotateZ(g.roll*.081-(g.steer*.021*clamp(v/35,0,1)))
- camera.position.y+=g.rumble*(rand()-.5)
- let fov=(far?61:close?66:56)+Math.min(12,v*.137)+(g.boost>0?6:0)+intro*11
+ camera.position.y+=g.rumble*(rand()-.5)+(.008*rush+.006*kick)*Math.sin(now*43)
+ camera.rotateZ(-g.steer*rush*.024)
+ wind(dt,camera,running&&Math.abs(viewAngle)<.45?v:0,g.boost>0,g.yaw*.5)
+ let fov=(far?61:close?66:56)+18*rush+8*kick+intro*11
  camera.fov=mix(camera.fov,fov,1-Math.exp(-dt*5))
  camera.updateProjectionMatrix()
 }
@@ -223,12 +228,28 @@ function hud(){
  $('hp').textContent=Math.round(g.damage*100)+'%'
  $('banner').style.opacity=notice>0?1:0
  if(running)$('keys').style.opacity=0
- motor.update(save.sound&&!paused&&running,v,rpm,keys.gas,g.level,!g.ground)
+ motor.update(save.sound&&!paused&&running,v,rpm,keys.gas,g.level,!g.ground,g.boost>0)
+}
+function particles(dt){
+   for(let o of pieces)o.count=0
+   for(let i=debris.length-1;i>=0;i--){
+    let a=debris[i],o=a.o
+    o.position.x+=dt*a.vx;o.position.y+=dt*a.vy;o.position.z-=dt*a.v;a.vy-=dt*13;o.rotation.x+=dt*8;o.rotation.y+=dt*11
+    a.life-=dt;if(a.life<0){debris.splice(i,1)}else if(o.pool.count<180){o.updateMatrix();o.pool.setMatrixAt(o.pool.count++,o.matrix)}
+   }
+   for(let o of pieces){o.visible=o.count>0;if(o.visible)o.instanceMatrix.needsUpdate=true}
 }
 function flyFrame(dt){
  game.time+=dt
- flight.fly(dt,keys)
+ let count=Math.max(1,Math.ceil(dt/DT))
+ for(let j=0;j<count;j++){
+  flight.fly(dt/count,keys)
+  if(!flight.active||returning&&transition&&phase===0)break
+  traffic.airTraffic(flight,dt/count)
+ }
  if(!flight.active)return
+ particles(dt)
+ sun.target.position.set(flight.x,flight.y,-flight.s+10);sun.position.copy(sun.target.position).add(new T.Vector3(-42,37,-69))
  animateSky(now,camera);animateRing(now)
  let f=flight,p=clamp(100-f.s/finish*100,0,100)+'%'
  $('left').textContent=Math.ceil(Math.max(0,f.s))+' м'
@@ -236,7 +257,8 @@ function flyFrame(dt){
  $('speed').textContent=Math.round(f.v*Math.hypot(1,grade(f.s))*3.6)
  $('gear').textContent=keys.hand?'ФОРСАЖ':'S9';$('clock').textContent=fmt(game.time)
  $('banner').style.opacity=notice>0?1:0
- motor.update(save.sound&&!paused,f.v,1.16+f.v*.006,keys.gas,6,true)
+ motor.update(save.sound&&!paused,f.v,1.16+f.v*.006,keys.gas,6,true,keys.hand,true)
+ wind(dt,camera,f.v,keys.hand,-f.dx*.003,true)
  renderer.render(scene,camera)
 }
 function portal(dt){
@@ -271,9 +293,9 @@ function portal(dt){
   phase=3;flash=1
   if(returning)start(toLevel,true)
   else{
-    traffic.hide();flight.reset();$('flight').hidden=false;$('hud').classList.add('air');$('goal').textContent='До старта'
+    traffic.sortie();flight.reset();$('flight').hidden=false;$('hud').classList.add('air');$('goal').textContent='До старта'
     $('model').textContent='Falcon S9';$('keys').style.opacity=0
-    message('W — НАБРАТЬ СКОРОСТЬ  ·  ЦЕЛЬ — ЗОЛОТОЕ КОЛЬЦО',3.45)
+    message('W — ГАЗ  ·  ЗАЖМИ SHIFT ДЛЯ ТАРАНА',3.45)
   }
   $('hud').classList.remove('faded');$('hud').style.opacity=1
  }
@@ -299,13 +321,7 @@ function render(dt){
     acc+=dt
     while(acc>=DT){game.step(DT,keys);if(!transition||phase===3)traffic.step(DT,keys);acc-=DT;if(game.done)break}
    }
-   for(let o of pieces)o.count=0
-   for(let i=debris.length-1;i>=0;i--){
-    let a=debris[i],o=a.o
-    o.position.x+=dt*a.vx;o.position.y+=dt*a.vy;o.position.z-=dt*a.v;a.vy-=dt*13;o.rotation.x+=dt*8;o.rotation.y+=dt*11
-    a.life-=dt;if(a.life<0){debris.splice(i,1)}else if(o.pool.count<180){o.updateMatrix();o.pool.setMatrixAt(o.pool.count++,o.matrix)}
-   }
-   for(let o of pieces){o.visible=o.count>0;if(o.visible)o.instanceMatrix.needsUpdate=true}
+   particles(dt)
    updateProps(props,game)
    sun.target.position.set(game.x,game.y,-game.s-9);sun.position.copy(sun.target.position).add(new T.Vector3(-42,37,-69));positionCar();driveCamera(dt,phase===3?1-smooth((transition-2.04)/1.05):0)
    streaks(game,car,dt);let canAim=running&&!game.wait&&!transition&&!countdown
@@ -356,7 +372,7 @@ function press(k,v){
  if(v){motor.start();if(!running&&k==='gas'&&!net.online){running=true;$('tip').hidden=true}}
  keys[k]=v
 }
-const keyMap={KeyF:'fire',ArrowUp:'gas',KeyW:'gas',ArrowDown:'back',KeyS:'back',ArrowRight:'right',KeyD:'right',ArrowLeft:'left',KeyA:'left',Space:'hand'}
+const keyMap={ShiftLeft:'skim',ShiftRight:'skim',KeyF:'fire',ArrowUp:'gas',KeyW:'gas',ArrowDown:'back',KeyS:'back',ArrowRight:'right',KeyD:'right',ArrowLeft:'left',KeyA:'left',Space:'hand'}
 addEventListener('keydown',e=>{
  if(!$('lobby').hidden){if(e.code==='Escape')$('hideRoom').click();return}
  if(flight.active&&['ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();press(e.code==='ArrowUp'?'up':'down',true);return}
@@ -365,7 +381,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'||e.code==='KeyP')pause(!paused)
  if(e.code==='KeyM')sound()
  if(e.code==='KeyC')cam()
- if(e.code==='KeyR'&&!paused&&!transition&&running&&!respawn){if(flight.active)flight.reset();else game.reset()}
+ if(e.code==='KeyR'&&!paused&&!transition&&running&&!respawn){if(flight.active){flight.reset();traffic.sortie()}else game.reset()}
 })
 addEventListener('keyup',e=>{if(e.code==='ArrowUp')keys.up=false;if(e.code==='ArrowDown')keys.down=false;if(keyMap[e.code])press(keyMap[e.code],false)})
 addEventListener('blur',()=>{keys={};dragging=false;if(running&&!transition&&!net.online)pause(true)})
@@ -376,11 +392,13 @@ for(let o of document.querySelectorAll('[data-key]')){
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onpointerdown=e=>{
  renderer.domElement.setPointerCapture(e.pointerId)
+ if(flight.active&&e.button===0){keys.stick=true;steerJet(e);return}
  if(e.button===2||!running){dragging=true;return}
  if(e.button===0&&!paused&&!transition&&!flight.active)traffic.fire(e)
 }
-renderer.domElement.onpointermove=e=>{if(dragging)viewAngle+=e.movementX*.009;else traffic.aim(e)}
-renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{dragging=false;keys.mouse=false}
+function steerJet(e){keys.bank=clamp((.5-e.clientX/innerWidth)*3,-1,1);keys.climb=clamp((.5-e.clientY/innerHeight)*3,-1,1)}
+renderer.domElement.onpointermove=e=>{if(flight.active&&keys.stick)steerJet(e);else if(dragging)viewAngle+=e.movementX*.009;else traffic.aim(e)}
+renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{dragging=false;keys.mouse=keys.stick=false;keys.bank=keys.climb=0}
 addEventListener('resize',size)
 let acc=0,prev=0
 function loop(t){

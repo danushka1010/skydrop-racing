@@ -89,13 +89,13 @@ button:disabled{opacity:.42;cursor:default}
  <div><div class="row"><span class="tag" id="stage">01 / 09</span><div id="segments"></div></div><h2 class="name" id="model">RIVA 82</h2><div class="row state"><span class="small">Вмятины</span><div class="bar"><i id="health"></i></div><span id="hp">0%</span></div></div>
  <div class="speed"><div><span id="gear">N</span><span id="speed">0</span></div><span class="small">км/ч</span><div class="row" id="rpm"></div></div></div>
  <div id="livenet" hidden></div>
- <div id="flight" hidden><div id="bearing"></div><div id="pilot"><kbd>W</kbd> Газ　<kbd>A</kbd> <kbd>D</kbd> Крен　<kbd>↑</kbd> <kbd>↓</kbd> Высота　<kbd>Пробел</kbd> Форсаж</div></div>
+ <div id="flight" hidden><div id="bearing"></div><div id="pilot"><kbd>W S</kbd> Газ　<kbd>A D</kbd> Крен　<kbd>↑ ↓</kbd> Высота　<kbd>Shift</kbd> Таран　<kbd>Пробел</kbd> Форсаж</div></div>
  <div id="tip"><kbd>W</kbd> Нажми, чтобы начать спуск</div>
  <div id="keys" class="row"><span class="key"><kbd>A</kbd><kbd>D</kbd> Руль</span><span class="key"><kbd>S</kbd> Тормоз</span><span class="key"><kbd>R</kbd> Возврат</span><span class="key"><kbd>C</kbd> Камера</span></div>
  <div id="weapon" hidden><svg width="2.35em" height="1.44em" viewBox="0 0 52 32" fill="white"><path d="M1 4h6V2h4v2h32V2h4v2h4v10H30l-4 7H14l-3 9H1l6-16H1Zm15 10-1 5h10l2-5h-6v3h-2v-3Z"/></svg><span id="ammo">12 / 12</span><span class="key"><kbd>ЛКМ</kbd> Пистолет</span><span id="shots"></span></div>
  <div id="reticle" hidden></div>
  <div id="banner"></div>
- <div id="touch" class="flex"><div class="row"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="row"><button data-key="fire">F</button><button data-key="back">S</button><button data-key="gas">W</button></div></div>
+ <div id="touch" class="flex"><div class="row"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="row"><button data-key="skim">↘</button><button data-key="fire">F</button><button data-key="back">S</button><button data-key="gas">W</button></div></div>
 </div>
 <div id="transition"><div class="small green" id="result"></div><h1 id="newName"></h1><p id="stats"></p></div><div id="flash"></div>
 <div class="veil" id="menu" hidden><div class="panel">
@@ -105,7 +105,7 @@ button:disabled{opacity:.42;cursor:default}
 <div class="flex options"><span>Камера · C</span><button id="cam"></button></div>
 <div class="flex options"><span>Графика</span><button id="quality"></button></div>
 <div class="flex options"><span>Звук · M</span><button id="audio"></button><button id="full">На весь экран</button></div>
-<p>WASD / стрелки — управление &nbsp; · &nbsp; Пробел — ручник<br>R — возврат &nbsp; · &nbsp; Esc — пауза &nbsp; · &nbsp; ПКМ — обзор<br>Наводи мышью, ЛКМ или F — один выстрел. Целься в колесо, чтобы пробить шину на 8 секунд.<br>Полёт · A/D — крен, ↑/↓ — высота, W/S — скорость, пробел — форсаж.</p>
+<p>WASD / стрелки — управление &nbsp; · &nbsp; Пробел — ручник<br>R — возврат &nbsp; · &nbsp; Esc — пауза &nbsp; · &nbsp; ПКМ — обзор<br>Наводи мышью, ЛКМ или F — один выстрел. Целься в колесо, чтобы пробить шину на 8 секунд.<br>Полёт · A/D — крен, ↑/↓ — высота, W/S — скорость, пробел — форсаж. Можно вести самолёт мышью с зажатой ЛКМ. Удерживай Shift, чтобы лететь у дороги, отпусти для набора высоты.</p>
 <div class="flex"><button id="restart">Начать спуск заново</button><button id="resume" class="primary">Продолжить</button></div>
 </div></div>
 <div class="veil" id="lobby" hidden><div class="panel">

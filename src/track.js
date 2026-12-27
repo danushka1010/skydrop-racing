@@ -51,6 +51,10 @@ export function circuit(scene){
    mesh(facades,geo(face,ix),black)
    for(let d of [-1,1]){
      let x=d*edge,lastPt
+     for(let s=Math.max(a+1,28);s<b-1.6;s+=6.4){
+       patch(rail,white,5.34*d,s,.12,1.24,.04)
+       patch(rail,lime,5.62*d,s,.14,.56,.044)
+     }
      for(let j=0;j<=Math.ceil((b-a)/3.5);j++){
        let s=a+j*(b-a)/Math.ceil((b-a)/3.5),h=terrain(x,s)
        box(rail,metal.steel,.124,1.23,.144,x,h+.535,-s)

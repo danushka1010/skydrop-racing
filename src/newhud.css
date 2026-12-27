@@ -62,3 +62,5 @@ body.aiming canvas{cursor:none}
 .panel .options{padding:.74em 0}
 .panel p{line-height:1.52;margin:.61em 0 1em}
 #segments i{width:1.24em}
+#hud:not(.air) [data-key="skim"],#hud.air [data-key="fire"]{display:none}
+#pilot{font-size:.83em}#bearing{font-size:1.08em}

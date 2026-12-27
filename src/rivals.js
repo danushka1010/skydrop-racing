@@ -4,6 +4,12 @@ import {buildCar} from './garage.js'
 import {contact} from './contact.js'
 const $=id=>document.getElementById(id)
 const vec=(...v)=>new T.Vector3(...v)
+export function ram(g,dir){
+ let force=g.level===4?.64:1
+ g.v*=1-.39*force;g.vy=g.v*grade(g.s)+3.1*force
+ g.vx+=dir*6.3*force;g.yaw+=dir*.23*force;g.rr-=dir*.46*force
+ g.impact(.26,-dir)
+}
 export function dent(g,side,i){
  if(i>=0){
   g.flat=i%2?1:-1;g.flatIndex=i;g.flatTime=8;g.vx+=g.flat*1.3
@@ -84,15 +90,15 @@ export function rivals(scene,camera,motor,scatter,message){
    r.touch=.28
   }
  }
- function step(dt){
+ function step(dt,airborne=false){
   timer+=dt;cd-=dt;shot-=dt;marker-=dt
   if(reload>0){reload-=dt;if(reload<=0)ammo=12}
-  if(online){if(peer&&peer.age<.5)bump(peer,dt);return}
+  if(online){if(!airborne&&peer&&peer.age<.5)bump(peer,dt);return}
   for(let r of bots){
    let g=r.g,ds=g.s-game.s
    if(g.done)continue
    if(g.wait){g.step(dt,{});if(!g.wait)g.x=r.lane;continue}
-   let max=game.model[2],target=clamp(game.v*(.81+.047*r.n)+.16*(12-ds),6,max*1.08)*(g.flat?.64:1)
+   let max=game.model[2],target=(airborne?21+r.n*2:clamp(game.v*(.81+.047*r.n)+.16*(12-ds),6,max*1.08))*(g.flat?.64:1)
    let x=r.lane+Math.sin(timer*.55+2.8*r.n)*1.34
    for(let other of bots){
     if(other===r)continue
@@ -112,9 +118,42 @@ export function rivals(scene,camera,motor,scatter,message){
     let diff=clamp((target-g.v)*1.12,-8,6)*dt
     g.v+=diff;g.vy+=grade(g.s)*diff
    }
-   bump(r,dt)
+   if(!airborne)bump(r,dt)
   }
   for(let i=0;i<bots.length;i++)for(let j=i+1;j<bots.length;j++)contact(bots[i].g,bots[j].g)
+ }
+ function sortie(){
+   hide()
+   if(!online)for(let r of bots){
+    let old=r.g
+    if(old.s>1010||old.done||old.wait){
+     place(r,[0,832,477,130][r.n],[0,-1.95,1.8,-.6][r.n],23)
+     r.g.damage=old.damage;r.g.flat=old.flat;r.g.flatIndex=old.flatIndex;r.g.flatTime=old.flatTime
+     r.car.dent(old.damage,0)
+    }
+    r.car.root.visible=true
+   }
+ }
+ function airTraffic(f,dt){
+   if(!online)step(dt,true)
+   for(let r of current()){
+    if(!online)pose(r)
+    if(r.immune>0){r.immune-=dt;continue}
+    let g=r.g
+    if(g.wait||g.done||Math.abs(g.s-f.s)>11||Math.abs(g.x-f.x)>8||Math.abs(g.y-f.y)>12||online&&r.age>.65)continue
+    let q=vec(g.x,g.y+g.model[8]*.5-.54,-g.s).sub(f.root.position).applyQuaternion(f.root.quaternion.clone().invert())
+    let gap=Math.max(0,Math.abs(q.x)-g.model[5]*.5),height=g.model[8]*.5
+    let nose=gap<1.28&&Math.abs(q.y)<height+.67&&q.z>=-7.2-g.model[6]&&q.z<=5.6+g.model[7]
+    let wing=gap<5.64&&Math.abs(q.y)<height+.23&&q.z>gap*.86-2.75-g.model[6]&&q.z<3.17+g.model[7]
+    if(!nose&&!wing)continue
+    let dir=Math.sign(g.x-f.x)||1
+    if(online)send({ram:[dir,r.n]})
+    else ram(g,dir)
+    f.v*=.79;f.dx-=dir*7;f.bounce=2.45;f.dy=Math.max(8,f.dy)
+    scatter(g.x,g.y+.65,g.s,22,0);motor.fx(136,31,.79,.32);motor.fx(1350,95,.63,.27,true)
+    message('ТАРАН  ·  '+garage[r.n][0],1.05)
+    r.immune=1.1
+   }
  }
  function pose({g,car}){
    car.root.position.set(g.x,g.y-(g.flat?.049:0),-g.s)
@@ -171,5 +210,5 @@ export function rivals(scene,camera,motor,scatter,message){
   }
   $('ammo').textContent=reload>0?'Зарядка…':String(ammo).padStart(2,'0')+' / 12'
  }
- return {init,step,draw,aim,fire,network,receive,follow,hide,get cars(){return current()}}
+ return {init,step,sortie,airTraffic,draw,aim,fire,network,receive,follow,hide,get cars(){return current()}}
 }
